@@ -299,7 +299,7 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
                 # Do it manually.
                 list(APPEND ARCH_DEFINITIONS GGML_AVX512)
                 if (GGML_AVX512_VBMI)
-                    list(APPEND ARCH_DEFINITIONS __AVX512VBMI__)
+                    list(APPEND ARCH_DEFINITIONS __AVX512VBMI__ GGML_AVX512_VBMI)
                     if (CMAKE_C_COMPILER_ID STREQUAL "Clang")
                         list(APPEND ARCH_FLAGS -mavx512vbmi)
                     endif()
@@ -615,6 +615,11 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
         endif()
 
         ggml_add_cpu_backend_features(${GGML_CPU_NAME} s390 ${ARCH_DEFINITIONS})
+    elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "k1om")
+        message(STATUS "Xeon Phi (KNC, k1om) detected")
+        list(APPEND GGML_CPU_SOURCES ggml-cpu/arch/knc/quants.c)
+        # Only what arch/knc provides is native, everything else stays generic.
+        list(APPEND ARCH_FLAGS -DGGML_CPU_GENERIC)
     elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "wasm")
         message(STATUS "Wasm detected")
         list (APPEND GGML_CPU_SOURCES ggml-cpu/arch/wasm/quants.c)
@@ -635,7 +640,7 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
 
         set(GGML_CPU_KLEIDIAI_AARCH64 OFF)
         if (GGML_SYSTEM_ARCH STREQUAL "ARM" AND
-            (APPLE OR WIN32 OR CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android)$") AND
+            (APPLE OR WIN32 OR CMAKE_SYSTEM_NAME MATCHES "^(Linux|Android|OHOS)$") AND
             (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64|arm64-v8a)$" OR
              CMAKE_OSX_ARCHITECTURES MATCHES "arm64" OR
              CMAKE_GENERATOR_PLATFORM_LWR STREQUAL "arm64" OR
@@ -650,9 +655,9 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
 
         # Fetch KleidiAI sources:
         include(FetchContent)
-        set(KLEIDIAI_COMMIT_TAG "v1.24.0")
+        set(KLEIDIAI_COMMIT_TAG "v1.32.0")
         set(KLEIDIAI_DOWNLOAD_URL "https://github.com/ARM-software/kleidiai/releases/download/${KLEIDIAI_COMMIT_TAG}/kleidiai-${KLEIDIAI_COMMIT_TAG}-src.tar.gz")
-        set(KLEIDIAI_RELEASE_ARCHIVE_MD5  "2f02ebe29573d45813e671eb304f2a00")
+        set(KLEIDIAI_RELEASE_ARCHIVE_MD5  "05f1953428ffe8e8c7f585dc6d508887")
 
         set(KLEIDIAI_FETCH_ARGS
             URL ${KLEIDIAI_DOWNLOAD_URL}
